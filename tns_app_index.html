@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="일일보고">
+<meta name="theme-color" content="#1a3a5c">
+<title>TNS 일일보고</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #1a3a5c;
+    --primary-light: #2e6da4;
+    --accent: #4a90c4;
+    --white: #ffffff;
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --border: rgba(0,0,0,0.09);
+    --text: #1e2733;
+    --text2: #5a6a7e;
+    --text3: #8fa0b5;
+    --success: #27a96a;
+    --danger: #e24b4a;
+    --warning: #e8970a;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 4px rgba(0,0,0,0.08);
+    --topbar-h: 60px;
+    --tab-h: 52px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-width: 500px;
+    margin: 0 auto;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ── Topbar ── */
+  .topbar {
+    background: var(--primary);
+    color: var(--white);
+    padding: calc(var(--safe-top) + 14px) 16px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+  .topbar-info { flex: 1; }
+  .topbar-title { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+  .topbar-sub { font-size: 11px; opacity: 0.65; margin-top: 2px; }
+  .user-pill {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: var(--white);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+  }
+
+  /* ── Stats bar ── */
+  .stats-bar {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    padding: 10px 0;
+    flex-shrink: 0;
+  }
+  .stat-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 8px;
+    border-right: 1px solid var(--border);
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-num { font-size: 22px; font-weight: 700; color: var(--primary); line-height: 1.1; }
+  .stat-label { font-size: 10px; color: var(--text3); margin-top: 2px; letter-spacing: 0.3px; }
+
+  /* ── Tabs ── */
+  .tabs {
+    background: var(--white);
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 13px 0;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+    background: none;
+    border: none;
+    color: var(--text2);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+  /* ── Scroll area ── */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 12px calc(var(--safe-bottom) + 12px);
+  }
+
+  /* ── Filter chips ── */
+  .filter-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .chip {
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    background: var(--white);
+    color: var(--text2);
+    font-family: 'Noto Sans KR', sans-serif;
+    transition: all 0.1s;
+  }
+  .chip.active { background: var(--primary); color: var(--white); border-color: var(--primary); }
+
+  /* ── Report card ── */
+  .rcard {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.1s;
+    border: 1px solid var(--border);
+  }
+  .rcard:active { transform: scale(0.99); }
+  .rcard-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .rcard-title { font-size: 14px; font-weight: 600; color: var(--text); line-height: 1.4; flex: 1; margin-right: 8px; }
+  .rcard-meta { font-size: 11px; color: var(--text3); margin-top: 4px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .rcard-body { font-size: 13px; color: var(--text2); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 10px; }
+  .rcard-footer { display: flex; align-items: center; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .footer-label { font-size: 11px; color: var(--text3); }
+  .confirmer { background: #e8f3fb; color: #1a5a8c; border-radius: 20px; padding: 3px 9px; font-size: 11px; font-weight: 500; }
+  .confirm-btn {
+    margin-left: auto;
+    background: var(--primary);
+    color: var(--white);
+    border: none;
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+    white-space: nowrap;
+  }
+  .confirm-btn:disabled { background: #e0e5ec; color: var(--text3); cursor: default; }
+  .confirm-btn.done { background: #e8f5ee; color: var(--success); }
+
+  /* ── Badge ── */
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-normal { background: #f0f2f5; color: var(--text2); }
+  .badge-important { background: #e6f1fb; color: #1a5a8c; }
+  .badge-urgent { background: #fff3e0; color: #b26a00; }
+  .cat-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+  /* ── Write form ── */
+  .form-section { margin-bottom: 6px; }
+  .form-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+  }
+  .form-card-title { font-size: 12px; font-weight: 600; color: var(--text3); letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 14px; }
+  .form-row { margin-bottom: 12px; }
+  .form-label { font-size: 12px; color: var(--text2); margin-bottom: 5px; display: block; font-weight: 500; }
+  .form-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-family: 'Noto Sans KR', sans-serif;
+    color: var(--text);
+    background: var(--white);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus { border-color: var(--primary-light); }
+  textarea.form-input { resize: vertical; min-height: 90px; line-height: 1.7; }
+  .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .submit-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--primary);
+    color: var(--white);
+    border: none;
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+    letter-spacing: -0.3px;
+    transition: background 0.15s;
+  }
+  .submit-btn:active { background: #0f2a45; }
+
+  /* ── Detail overlay ── */
+  .overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: var(--bg);
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    transform: translateX(100%);
+    transition: transform 0.25s cubic-bezier(0.4,0,0.2,1);
+  }
+  .overlay.open { transform: translateX(0); }
+  .overlay-top {
+    background: var(--primary);
+    color: var(--white);
+    padding: calc(var(--safe-top) + 14px) 16px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .back-btn { background: none; border: none; color: var(--white); font-size: 22px; cursor: pointer; padding: 0; line-height: 1; }
+  .overlay-title { font-size: 16px; font-weight: 600; }
+  .overlay-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px; padding-bottom: calc(var(--safe-bottom) + 16px); }
+  .detail-title { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 8px; line-height: 1.4; }
+  .detail-meta { font-size: 12px; color: var(--text3); display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .detail-block {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+  }
+  .detail-block-title { font-size: 11px; color: var(--text3); letter-spacing: 0.8px; text-transform: uppercase; font-weight: 600; margin-bottom: 8px; }
+  .detail-content { font-size: 14px; color: var(--text); line-height: 1.8; white-space: pre-wrap; }
+  .confirmer-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .detail-confirm-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--primary);
+    color: var(--white);
+    border: none;
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+    margin-top: 4px;
+    transition: background 0.15s;
+  }
+  .detail-confirm-btn:disabled { background: #e0e5ec; color: var(--text3); cursor: default; }
+  .detail-confirm-btn.done { background: #e8f5ee; color: var(--success); }
+
+  /* ── Login overlay ── */
+  .login-screen {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(160deg, #1a3a5c 0%, #2e6da4 100%);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 24px;
+    padding-top: calc(var(--safe-top) + 32px);
+    padding-bottom: calc(var(--safe-bottom) + 32px);
+  }
+  .login-icon { font-size: 56px; margin-bottom: 8px; }
+  .login-appname { font-size: 26px; font-weight: 700; color: var(--white); letter-spacing: -0.5px; }
+  .login-subtitle { font-size: 13px; color: rgba(255,255,255,0.65); margin-bottom: 40px; margin-top: 4px; }
+  .login-box {
+    background: var(--white);
+    border-radius: 20px;
+    padding: 24px;
+    width: 100%;
+    max-width: 360px;
+  }
+  .login-box-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 14px; }
+  .login-input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-family: 'Noto Sans KR', sans-serif;
+    color: var(--text);
+    outline: none;
+    margin-bottom: 12px;
+  }
+  .login-input:focus { border-color: var(--primary-light); }
+  .quick-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .quick-btn {
+    background: #f0f4f8;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    transition: all 0.1s;
+  }
+  .quick-btn:active { background: #dde8f5; color: var(--primary); }
+  .login-go {
+    width: 100%;
+    padding: 13px;
+    background: var(--primary);
+    color: var(--white);
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+
+  /* ── Empty state ── */
+  .empty { text-align: center; padding: 48px 24px; color: var(--text3); }
+  .empty-icon { font-size: 42px; margin-bottom: 12px; }
+  .empty-text { font-size: 14px; }
+
+  /* ── Toast ── */
+  .toast {
+    position: absolute;
+    bottom: calc(var(--safe-bottom) + 80px);
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1e2733;
+    color: var(--white);
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transition: all 0.25s;
+    white-space: nowrap;
+    z-index: 50;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── Login ── -->
+  <div class="login-screen" id="loginScreen">
+    <div class="login-icon">📋</div>
+    <div class="login-appname">TNS 일일보고</div>
+    <div class="login-subtitle">업무 보고 및 확인 시스템</div>
+    <div class="login-box">
+      <div class="login-box-title">이름 선택 또는 입력</div>
+      <input class="login-input" id="loginInput" placeholder="이름 입력..." />
+      <div class="quick-grid" id="quickGrid"></div>
+      <button class="login-go" onclick="doLogin()">시작하기 →</button>
+    </div>
+  </div>
+
+  <!-- ── Topbar ── -->
+  <div class="topbar">
+    <div class="topbar-info">
+      <div class="topbar-title">📋 TNS 일일보고</div>
+      <div class="topbar-sub" id="topDate"></div>
+    </div>
+    <button class="user-pill" id="userPill" onclick="logoutConfirm()">로그인 필요</button>
+  </div>
+
+  <!-- ── Stats ── -->
+  <div class="stats-bar">
+    <div class="stat-item"><span class="stat-num" id="sTotal">0</span><span class="stat-label">전체</span></div>
+    <div class="stat-item"><span class="stat-num" id="sToday">0</span><span class="stat-label">오늘</span></div>
+    <div class="stat-item"><span class="stat-num" id="sConfirmed">0</span><span class="stat-label">확인완료</span></div>
+    <div class="stat-item"><span class="stat-num" id="sPending">0</span><span class="stat-label">미확인</span></div>
+  </div>
+
+  <!-- ── Tabs ── -->
+  <div class="tabs">
+    <button class="tab-btn active" id="tab0" onclick="switchTab(0)">📑 보고 목록</button>
+    <button class="tab-btn" id="tab1" onclick="switchTab(1)">✏️ 보고 작성</button>
+  </div>
+
+  <!-- ── List Tab ── -->
+  <div class="scroll-area" id="listPane">
+    <div class="filter-row">
+      <button class="chip active" onclick="setFilter('all',this)">전체</button>
+      <button class="chip" onclick="setFilter('today',this)">오늘</button>
+      <button class="chip" onclick="setFilter('unconfirmed',this)">미확인</button>
+      <button class="chip" onclick="setFilter('confirmed',this)">확인완료</button>
+      <button class="chip" onclick="setFilter('mine',this)">내 보고</button>
+    </div>
+    <div id="reportList"></div>
+  </div>
+
+  <!-- ── Write Tab ── -->
+  <div class="scroll-area" id="writePane" style="display:none;">
+    <div class="form-card">
+      <div class="form-card-title">기본 정보</div>
+      <div class="form-row">
+        <label class="form-label">보고 제목 *</label>
+        <input class="form-input" id="fTitle" placeholder="예) 3월 17일 현장 작업 보고" />
+      </div>
+      <div class="form-row-2">
+        <div>
+          <label class="form-label">카테고리</label>
+          <select class="form-input" id="fCat">
+            <option value="현장">현장</option>
+            <option value="공장">고성공장</option>
+            <option value="구매">구매/자재</option>
+            <option value="PM">PM</option>
+            <option value="기타">기타</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">우선순위</label>
+          <select class="form-input" id="fPri">
+            <option value="일반">일반</option>
+            <option value="중요">중요</option>
+            <option value="긴급">긴급</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="form-card">
+      <div class="form-card-title">업무 내용</div>
+      <div class="form-row">
+        <label class="form-label">오늘의 업무 내용 *</label>
+        <textarea class="form-input" id="fContent" placeholder="진행 상황, 완료 사항, 이슈 등을 상세히 입력하세요..." style="min-height:120px;"></textarea>
+      </div>
+      <div class="form-row">
+        <label class="form-label">특이사항 / 요청사항</label>
+        <textarea class="form-input" id="fNote" placeholder="특이사항이나 요청사항 (선택)" style="min-height:70px;"></textarea>
+      </div>
+    </div>
+    <button class="submit-btn" onclick="submitReport()">보고서 제출</button>
+    <div style="height:20px;"></div>
+  </div>
+
+  <!-- ── Detail overlay ── -->
+  <div class="overlay" id="detailOverlay">
+    <div class="overlay-top">
+      <button class="back-btn" onclick="closeDetail()">←</button>
+      <span class="overlay-title">보고서 상세</span>
+    </div>
+    <div class="overlay-scroll" id="detailContent"></div>
+  </div>
+
+  <!-- ── Toast ── -->
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const MEMBERS = ['대표이사','부사장','PM 홍창수','남 소장','김 소장','김홍철 부장','양해성 교수','황 과장','홍기상 책임','장원근 책임'];
+const CAT_COLORS = { '현장':'#2e6da4','공장':'#3b8c5c','구매':'#b26a00','PM':'#8b3a6e','기타':'#6b7280' };
+const STORAGE_REPORTS = 'tns_reports_v2';
+const STORAGE_USER = 'tns_user_v2';
+
+let reports = [], currentUser = null, currentFilter = 'all', detailId = null;
+
+function ls_get(k) { try { return localStorage.getItem(k); } catch(e) { return null; } }
+function ls_set(k, v) { try { localStorage.setItem(k, v); } catch(e) {} }
+
+function loadData() {
+  const r = ls_get(STORAGE_REPORTS);
+  reports = r ? JSON.parse(r) : [];
+  currentUser = ls_get(STORAGE_USER);
+}
+function saveData() { ls_set(STORAGE_REPORTS, JSON.stringify(reports)); }
+
+function isToday(ts) {
+  const d = new Date(ts), t = new Date();
+  return d.getFullYear()===t.getFullYear() && d.getMonth()===t.getMonth() && d.getDate()===t.getDate();
+}
+function fmtDate(ts) {
+  return new Date(ts).toLocaleString('ko-KR', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── Login ──
+function doLogin() {
+  const v = document.getElementById('loginInput').value.trim();
+  if (!v) { showToast('이름을 입력하세요'); return; }
+  currentUser = v;
+  ls_set(STORAGE_USER, v);
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('userPill').textContent = currentUser + ' ▾';
+  renderAll();
+}
+function logoutConfirm() {
+  if (confirm(currentUser + '님, 로그아웃 하시겠습니까?')) {
+    currentUser = null;
+    ls_set(STORAGE_USER, '');
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('userPill').textContent = '로그인 필요';
+  }
+}
+
+// ── Tabs ──
+function switchTab(idx) {
+  document.getElementById('listPane').style.display = idx===0 ? 'block' : 'none';
+  document.getElementById('writePane').style.display = idx===1 ? 'block' : 'none';
+  document.getElementById('tab0').classList.toggle('active', idx===0);
+  document.getElementById('tab1').classList.toggle('active', idx===1);
+}
+
+// ── Filter ──
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderList();
+}
+function getFiltered() {
+  switch(currentFilter) {
+    case 'today': return reports.filter(r => isToday(r.ts));
+    case 'unconfirmed': return reports.filter(r => r.confirmers.length === 0);
+    case 'confirmed': return reports.filter(r => r.confirmers.length > 0);
+    case 'mine': return reports.filter(r => r.author === currentUser);
+    default: return [...reports];
+  }
+}
+
+// ── Stats ──
+function updateStats() {
+  document.getElementById('sTotal').textContent = reports.length;
+  document.getElementById('sToday').textContent = reports.filter(r => isToday(r.ts)).length;
+  document.getElementById('sConfirmed').textContent = reports.filter(r => r.confirmers.length > 0).length;
+  document.getElementById('sPending').textContent = reports.filter(r => r.confirmers.length === 0).length;
+}
+
+// ── Render list ──
+function priClass(p) { return {일반:'badge-normal',중요:'badge-important',긴급:'badge-urgent'}[p]||'badge-normal'; }
+function renderList() {
+  const el = document.getElementById('reportList');
+  const list = getFiltered();
+  if (!list.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📄</div><div class="empty-text">보고서가 없습니다</div></div>';
+    return;
+  }
+  el.innerHTML = list.map(r => {
+    const done = currentUser && r.confirmers.includes(currentUser);
+    const confirmersHtml = r.confirmers.length
+      ? r.confirmers.map(n => `<span class="confirmer">${n}</span>`).join('')
+      : '<span style="font-size:11px;color:#9bacc0;">아직 미확인</span>';
+    return `<div class="rcard" onclick="showDetail(${r.id})">
+      <div class="rcard-header">
+        <div style="flex:1;">
+          <div class="rcard-title">${r.title}</div>
+          <div class="rcard-meta">
+            <span class="cat-dot" style="background:${CAT_COLORS[r.cat]||'#9ba0a8'};"></span>
+            ${r.cat} · ${r.author} · ${fmtDate(r.ts)}
+          </div>
+        </div>
+        <span class="badge ${priClass(r.pri)}">${r.pri}</span>
+      </div>
+      <div class="rcard-body">${r.content}</div>
+      <div class="rcard-footer">
+        <span class="footer-label">확인:</span>
+        ${confirmersHtml}
+        <button class="confirm-btn ${done?'done':''}" ${done?'disabled':''} onclick="event.stopPropagation();confirmReport(${r.id})">${done?'✓ 확인완료':'확인하기'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Submit ──
+function submitReport() {
+  if (!currentUser) { showToast('먼저 로그인하세요'); return; }
+  const t = document.getElementById('fTitle').value.trim();
+  const c = document.getElementById('fContent').value.trim();
+  if (!t) { showToast('제목을 입력하세요'); return; }
+  if (!c) { showToast('업무 내용을 입력하세요'); return; }
+  const r = {
+    id: Date.now(),
+    title: t,
+    cat: document.getElementById('fCat').value,
+    pri: document.getElementById('fPri').value,
+    content: c,
+    note: document.getElementById('fNote').value.trim(),
+    author: currentUser,
+    ts: Date.now(),
+    confirmers: []
+  };
+  reports.unshift(r);
+  saveData();
+  document.getElementById('fTitle').value = '';
+  document.getElementById('fContent').value = '';
+  document.getElementById('fNote').value = '';
+  showToast('보고서가 제출되었습니다 ✓');
+  switchTab(0);
+  renderAll();
+}
+
+// ── Confirm ──
+function confirmReport(id) {
+  if (!currentUser) { showToast('먼저 로그인하세요'); return; }
+  const r = reports.find(x => x.id === id);
+  if (!r) return;
+  if (r.confirmers.includes(currentUser)) { showToast('이미 확인하셨습니다'); return; }
+  r.confirmers.push(currentUser);
+  saveData();
+  showToast(currentUser + '님 확인 완료 ✓');
+  renderAll();
+  if (detailId === id) showDetail(id);
+}
+
+// ── Detail ──
+function showDetail(id) {
+  detailId = id;
+  const r = reports.find(x => x.id === id);
+  if (!r) return;
+  const done = currentUser && r.confirmers.includes(currentUser);
+  const dc = document.getElementById('detailContent');
+  dc.innerHTML = `
+    <div class="detail-title">${r.title}</div>
+    <div class="detail-meta">
+      <span class="cat-dot" style="background:${CAT_COLORS[r.cat]||'#9ba0a8'};width:8px;height:8px;border-radius:50%;display:inline-block;"></span>
+      <span>${r.cat}</span>
+      <span style="color:var(--border)">|</span>
+      <span class="badge ${priClass(r.pri)}">${r.pri}</span>
+      <span style="color:var(--border)">|</span>
+      <span>${r.author}</span>
+      <span style="color:var(--border)">|</span>
+      <span>${new Date(r.ts).toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit'})}</span>
+    </div>
+    <div class="detail-block">
+      <div class="detail-block-title">업무 내용</div>
+      <div class="detail-content">${r.content}</div>
+    </div>
+    ${r.note ? `<div class="detail-block">
+      <div class="detail-block-title">특이사항 / 요청사항</div>
+      <div class="detail-content">${r.note}</div>
+    </div>` : ''}
+    <div class="detail-block">
+      <div class="detail-block-title">확인한 사람 (${r.confirmers.length}명)</div>
+      ${r.confirmers.length
+        ? `<div class="confirmer-grid">${r.confirmers.map(n=>`<span class="confirmer" style="font-size:13px;padding:6px 14px;">${n}</span>`).join('')}</div>`
+        : '<span style="font-size:13px;color:var(--text3);">아직 아무도 확인하지 않았습니다</span>'}
+    </div>
+    <button class="detail-confirm-btn ${done?'done':''}" ${done?'disabled':''} onclick="confirmReport(${r.id})">${done?'✓ 이미 확인하였습니다':'확인하기'}</button>
+    <div style="height:20px;"></div>`;
+  document.getElementById('detailOverlay').classList.add('open');
+}
+function closeDetail() {
+  document.getElementById('detailOverlay').classList.remove('open');
+  detailId = null;
+}
+
+function renderAll() {
+  renderList();
+  updateStats();
+}
+
+// ── Init ──
+document.getElementById('topDate').textContent = new Date().toLocaleDateString('ko-KR', {year:'numeric',month:'long',day:'numeric',weekday:'short'});
+document.getElementById('quickGrid').innerHTML = MEMBERS.map(m =>
+  `<button class="quick-btn" onclick="document.getElementById('loginInput').value='${m}'">${m}</button>`
+).join('');
+document.getElementById('loginInput').addEventListener('keydown', e => { if (e.key==='Enter') doLogin(); });
+
+loadData();
+if (currentUser) {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('userPill').textContent = currentUser + ' ▾';
+}
+renderAll();
+
+// ── SW Registration ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
